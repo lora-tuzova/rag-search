@@ -8,7 +8,7 @@ DATA_PATH = "data"
 MODEL_ID = "microsoft/Florence-2-base"
 PROMPT = "<CAPTION>"
 
-
+# Loading Florence-2 for generating natural text captions for the images
 def load_model():
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -24,7 +24,8 @@ def load_model():
 
     return processor, model, device
 
-
+# Generating a caption for a single image: analyzing the image grafically 
+# and converting resulting ids to text
 def caption_image(processor, model, device, image_path):
     image = Image.open(image_path).convert("RGB")
 
@@ -59,7 +60,9 @@ def caption_image(processor, model, device, image_path):
     return parsed[PROMPT].strip()
 
 
+# Files are processed by folders (albums), each caption is saved into the same folder
 def process_folder(processor, model, device, folder_path):
+    # Reading each file
     for file in os.listdir(folder_path):
 
         path = os.path.join(folder_path, file)
@@ -72,6 +75,7 @@ def process_folder(processor, model, device, folder_path):
         ):
             continue
 
+        # Feeding the file into Florence-2
         try:
             caption = caption_image(
                 processor,
@@ -80,6 +84,7 @@ def process_folder(processor, model, device, folder_path):
                 path
             )
 
+            # Saving the caption
             caption_file = os.path.splitext(path)[0] + ".caption.txt"
 
             with open(
@@ -100,6 +105,7 @@ def process_folder(processor, model, device, folder_path):
 def main():
     processor, model, device = load_model()
 
+    # Processing all the folders (current supporting file tree is only 2 levels deep)
     for folder in os.listdir(DATA_PATH):
 
         folder_path = os.path.join(DATA_PATH, folder)

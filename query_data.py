@@ -15,7 +15,7 @@ from get_embedding_function import get_embedding_function
 CHROMA_PATH = "chroma"
 DATA_PATH = "data"
 
-
+# Prompt for the LLM that provides summary of images found and their sources
 PROMPT = """
 You are an image retrieval assistant.
 
@@ -26,7 +26,7 @@ Use ONLY the context below:
 Question: {question}
 """
 
-
+# Reconstructing image path for printing in the end
 def find_image_path(folder, image_name):
     folder_path = os.path.join(DATA_PATH, folder)
 
@@ -40,7 +40,7 @@ def find_image_path(folder, image_name):
     return None
 
 
-
+# Displaying retrieved images grouped by folder
 def display_images(results):
     grouped = defaultdict(list)
 
@@ -53,6 +53,7 @@ def display_images(results):
         if image_path:
             grouped[folder].append((image_path, score))
 
+    # Constructing a matplotlib grid for more structured display
     for folder, items in grouped.items():
 
         cols = min(3, len(items))
@@ -61,7 +62,7 @@ def display_images(results):
         fig, axes = plt.subplots(rows, cols, figsize=(5 * cols, 5 * rows))
         fig.suptitle(f"Folder: {folder}", fontsize=16)
 
-        # normalize axes to list
+        # Turning off the coordinate system
         if rows == 1 and cols == 1:
             axes = [axes]
         elif rows == 1:
@@ -69,11 +70,10 @@ def display_images(results):
         else:
             axes = axes.flatten()
 
-        # turn all off first
         for ax in axes:
             ax.axis("off")
 
-        # fill images
+        # Displaying and marking the images
         for ax, (img_path, score) in zip(axes, items):
             img = Image.open(img_path)
             ax.imshow(img)
@@ -84,7 +84,7 @@ def display_images(results):
         plt.show()
 
 
-
+# Querying the database
 def query_rag(query_text: str):
 
     db = Chroma(
@@ -92,13 +92,14 @@ def query_rag(query_text: str):
         embedding_function=get_embedding_function()
     )
 
-    # retrieve images
+    # Retrieving images via closest neighbour embedding search
+    # And keeping the top-8 closest to the query
     results = db.similarity_search_with_score(query_text, k=8)
 
-    # show images grouped by folder
+    # Displaying results
     display_images(results)
 
-    # build text context for LLM
+    # Building text context for LLM's text answer
     context = "\n".join(
         [doc.page_content for doc, _ in results]
     )
@@ -108,6 +109,7 @@ def query_rag(query_text: str):
         question=query_text
     )
 
+    # Using a Mistral model working on Ollama
     llm = Ollama(model="mistral")
     response = llm.invoke(prompt)
 
